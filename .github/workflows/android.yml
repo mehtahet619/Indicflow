@@ -30,20 +30,47 @@ jobs:
             "$MANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;34.0.0'
           fi
           test -f "$SDK/platforms/android-35/android.jar"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - run: bash tests/run.sh
-      - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk IndicFlow.apk
+      - name: Run local formatter tests
+        run: bash tests/run.sh
+      - name: Compile and sign APK using Android SDK (no Maven dependencies)
+        shell: bash
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          SRC=app/src/main
+          mkdir -p out/gen out/classes out/dex
+          sed 's/<manifest /<manifest package="fit.indicflow.keyboard" /' "$SRC/AndroidManifest.xml" > out/AndroidManifest.xml
+          "$BT/aapt2" compile --dir "$SRC/res" -o out/resources.zip
+          "$BT/aapt2" link -I "$JAR" --manifest out/AndroidManifest.xml --java out/gen --min-sdk-version 31 --target-sdk-version 35 --version-code 2 --version-name 0.2.0 -o out/unsigned.apk out/resources.zip
+          find "$SRC/java" out/gen -name '*.java' > out/sources.txt
+          javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR" -d out/classes @out/sources.txt
+          jar cf out/classes.jar -C out/classes .
+          "$BT/d8" --min-api 31 --lib "$JAR" --output out/dex out/classes.jar
+          (cd out/dex && zip -q ../unsigned.apk classes*.dex)
+          "$BT/zipalign" -f 4 out/unsigned.apk out/aligned.apk
+          keytool -genkeypair -noprompt -keystore out/debug.jks -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          "$BT/apksigner" sign --ks out/debug.jks --ks-pass pass:android --key-pass pass:android --out IndicFlow.apk out/aligned.apk
+          "$BT/apksigner" verify --verbose --print-certs IndicFlow.apk
+          "$BT/zipalign" -c 4 IndicFlow.apk
+          "$BT/aapt2" dump badging IndicFlow.apk
+          unzip -t IndicFlow.apk
+          sha256sum IndicFlow.apk > IndicFlow.apk.sha256
+          test -s IndicFlow.apk
       - uses: actions/upload-artifact@v4
         with:
           name: IndicFlow-Android-APK
-          path: IndicFlow.apk
+          path: |
+            IndicFlow.apk
+            IndicFlow.apk.sha256
           if-no-files-found: error
       - name: Publish test APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="android-test-${GITHUB_SHA:0:8}"
-          gh release create "$tag" IndicFlow.apk --target "$GITHUB_SHA" --title "IndicFlow Android test build" --notes "Debug-signed experimental APK. Android 12+. On-device speech availability varies. Uninstall older builds if signature differs." --prerelease
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" IndicFlow.apk IndicFlow.apk.sha256 --clobber
+          else
+            gh release create "$tag" IndicFlow.apk IndicFlow.apk.sha256 --target "$GITHUB_SHA" --title "IndicFlow Android test build" --notes "SDK-built and signature-verified debug APK. Android 12+. On-device speech availability varies. This is a test build; uninstall older builds if signature differs." --prerelease
+          fi
