@@ -1,3 +1,0 @@
-<input-method xmlns:android="http://schemas.android.com/apk/res/android" android:settingsActivity="fit.indicflow.keyboard.MainActivity" android:supportsSwitchingToNextInputMethod="true">
-    <subtype android:imeSubtypeLocale="en_IN" android:imeSubtypeMode="keyboard" android:isAsciiCapable="true" />
-</input-method>

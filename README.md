@@ -1,6 +1,4 @@
-# IndicFlow Android
-
-Context-aware voice keyboard for Android 12+, supporting English, Hinglish and Gujlish. See Actions for APK builds. Speech recognition uses the device's on-device provider where supported; formatting is local and rule-based. Experimental personal-testing build.
-
-## v0.3
-Gboard-inspired compact keyboard with light/dark colors, staggered keys and an always-visible speech mode control. To use internet-enabled recognition, tap Offline and then Use system speech, then Mic. The device speech provider may process audio online; local formatting never sends text. Voice preview requires Insert text. Debug certificates change between CI builds, so uninstall older versions before installing.
+# IndicFlow 0.4 – floating dictation
+Keep Gboard or your preferred keyboard, including its suggestions and autocorrection. IndicFlow no longer registers an input method.
+Android 13+ only. Grant microphone permission, enable the IndicFlow floating voice typing accessibility service and focus a normal text field. Tap or drag the floating microphone. The visible voice panel records after the tap, formats locally and previews the result. Choose Use this text, return to the same field and tap Insert. No message is sent. Password and private fields are excluded; screen content retrieval and key filtering are disabled. System speech is opt-in and may process audio online. No audio or transcript history is stored. Device testing is still needed.
+Debug builds use a fresh signing certificate; uninstall the old test APK first.
