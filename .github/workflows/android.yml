@@ -42,7 +42,7 @@ jobs:
           mkdir -p out/gen out/classes out/dex
           sed 's/<manifest /<manifest package="fit.indicflow.keyboard" /' "$SRC/AndroidManifest.xml" > out/AndroidManifest.xml
           "$BT/aapt2" compile --dir "$SRC/res" -o out/resources.zip
-          "$BT/aapt2" link -I "$JAR" --manifest out/AndroidManifest.xml --java out/gen --min-sdk-version 31 --target-sdk-version 35 --version-code 2 --version-name 0.2.0 -o out/unsigned.apk out/resources.zip
+          "$BT/aapt2" link -I "$JAR" --manifest out/AndroidManifest.xml --java out/gen --min-sdk-version 31 --target-sdk-version 35 --version-code 3 --version-name 0.3.0 -o out/unsigned.apk out/resources.zip
           find "$SRC/java" out/gen -name '*.java' > out/sources.txt
           javac -encoding UTF-8 --release 8 -classpath "$JAR" -d out/classes @out/sources.txt
           jar cf out/classes.jar -C out/classes .
@@ -72,5 +72,5 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" IndicFlow.apk IndicFlow.apk.sha256 --clobber
           else
-            gh release create "$tag" IndicFlow.apk IndicFlow.apk.sha256 --target "$GITHUB_SHA" --title "IndicFlow Android test build" --notes "SDK-built and signature-verified debug APK. Android 12+. On-device speech availability varies. This is a test build; uninstall older builds if signature differs." --prerelease
+            gh release create "$tag" IndicFlow.apk IndicFlow.apk.sha256 --target "$GITHUB_SHA" --title "IndicFlow Android test build" --notes "v0.3: Gboard-inspired adaptive keyboard, compact toolbar and explicit system speech control. SDK-built and signature-verified test APK. Android 12+. System speech may use internet. Uninstall older builds if signature differs." --prerelease
           fi
